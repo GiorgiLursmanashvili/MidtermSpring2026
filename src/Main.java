@@ -91,36 +91,39 @@ public class Main {
         direction = 1;
         currentPlayer = random.nextInt(playerNames.size());
 
+        GameState state = new GameState(upCard, calledColor, direction, currentPlayer,
+                deck, discard, hands, playerNames, humanPlayers, quiet, random, scanner);
+
         int guard = 0;
         while (guard < 3000) {
             guard++;
-            String name = playerNames.get(currentPlayer);
-            ArrayList<String> hand = hands.get(currentPlayer);
+            String name = state.playerNames.get(state.currentPlayer);
+            ArrayList<String> hand = state.hands.get(state.currentPlayer);
 
-            if (!quiet) {
-                System.out.println("\nUp card: " + upCard + (calledColor.equals("") ? "" : " called " + calledColor));
+            if (!state.quiet) {
+                System.out.println("\nUp card: " + state.upCard + (state.calledColor.equals("") ? "" : " called " + state.calledColor));
                 System.out.println(name + " hand: " + join(hand));
             }
 
             int chosen = -1;
-            if (humanPlayers.get(currentPlayer).booleanValue()) {
+            if (state.humanPlayers.get(state.currentPlayer).booleanValue()) {
                 chosen = askHuman(hand);
             } else {
-                chosen = chooseBotCard(hand);
+                chosen = chooseBotCard(hand, state.upCard, state.calledColor);
             }
 
             if (chosen == -1) {
-                String drawn = draw();
+                String drawn = state.draw();
                 hand.add(drawn);
-                if (!quiet) {
+                if (!state.quiet) {
                     System.out.println(name + " draws " + drawn);
                 }
-                if (isLegal(drawn, upCard, calledColor)) {
-                    if (!humanPlayers.get(currentPlayer).booleanValue()) {
+                if (isLegal(drawn, state.upCard, state.calledColor)) {
+                    if (!state.humanPlayers.get(state.currentPlayer).booleanValue()) {
                         chosen = hand.size() - 1;
                     } else {
                         System.out.print("Play drawn card " + drawn + "? y/n: ");
-                        String answer = scanner.nextLine();
+                        String answer = state.scanner.nextLine();
                         if (answer.equalsIgnoreCase("y") || answer.equalsIgnoreCase("yes")) {
                             chosen = hand.size() - 1;
                         }
@@ -130,103 +133,73 @@ public class Main {
 
             if (chosen >= 0) {
                 if (chosen >= hand.size()) {
-                    if (!quiet) {
+                    if (!state.quiet) {
                         System.out.println(name + " selected an invalid index and draws a penalty card.");
                     }
-                    hand.add(draw());
-                    next();
+                    hand.add(state.draw());
+                    state.next();
                     continue;
                 }
 
                 String card = hand.get(chosen);
                 boolean ok = false;
                 String cardColor = color(card);
-                String upColor = color(upCard);
+                String upColor = color(state.upCard);
                 String cardRank = rank(card);
-                String upRank = rank(upCard);
+                String upRank = rank(state.upCard);
 
                 if (card.startsWith("W")) {
                     ok = true;
                 } else if (cardColor.equals(upColor)) {
                     ok = true;
-                } else if (!calledColor.equals("") && cardColor.equals(calledColor)) {
+                } else if (!state.calledColor.equals("") && cardColor.equals(state.calledColor)) {
                     ok = true;
                 } else if (cardRank.equals(upRank) && !cardRank.equals("NUMBER")) {
                     ok = true;
-                } else if (cardRank.equals("NUMBER") && upRank.equals("NUMBER") && number(card) == number(upCard)) {
+                } else if (cardRank.equals("NUMBER") && upRank.equals("NUMBER") && number(card) == number(state.upCard)) {
                     ok = true;
                 }
 
                 if (!ok) {
-                    if (!quiet) {
+                    if (!state.quiet) {
                         System.out.println(name + " tried illegal card " + card + " and draws a penalty card.");
                     }
-                    hand.add(draw());
-                    next();
+                    hand.add(state.draw());
+                    state.next();
                     continue;
                 }
 
                 hand.remove(chosen);
-                discard.add(upCard);
-                upCard = card;
-                calledColor = "";
-                if (!quiet) {
+                state.discard.add(state.upCard);
+                state.upCard = card;
+                state.calledColor = "";
+                if (!state.quiet) {
                     System.out.println(name + " plays " + card);
                 }
 
                 if (card.equals("W") || card.equals("W4")) {
-                    if (humanPlayers.get(currentPlayer).booleanValue()) {
-                        calledColor = askColor();
+                    if (state.humanPlayers.get(state.currentPlayer).booleanValue()) {
+                        state.calledColor = askColor();
                     } else {
-                        calledColor = chooseBotColor(hand);
+                        state.calledColor = chooseBotColor(hand);
                     }
-                    if (!quiet) {
-                        System.out.println(name + " calls " + calledColor);
+                    if (!state.quiet) {
+                        System.out.println(name + " calls " + state.calledColor);
                     }
                 }
 
-                if (hand.size() == 1 && !quiet) {
+                if (hand.size() == 1 && !state.quiet) {
                     System.out.println(name + " says UNO!");
                 }
 
                 if (hand.size() == 0) {
-                    decideWinner(name);
+                    decideWinner(name, state);
                     return;
                 }
 
-                if (rank(card).equals("SKIP")) {
-                    next();
-                    next();
-                } else if (rank(card).equals("REVERSE")) {
-                    direction = direction * -1;
-                    if (playerNames.size() == 2) {
-                        next();
-                        next();
-                    } else {
-                        next();
-                    }
-                } else if (rank(card).equals("DRAW_TWO")) {
-                    next();
-                    hands.get(currentPlayer).add(draw());
-                    hands.get(currentPlayer).add(draw());
-                    if (!quiet) {
-                        System.out.println(playerNames.get(currentPlayer) + " draws two.");
-                    }
-                    next();
-                } else if (rank(card).equals("WILD_DRAW_FOUR")) {
-                    next();
-                    for (int i = 0; i < 4; i++) {
-                        hands.get(currentPlayer).add(draw());
-                    }
-                    if (!quiet) {
-                        System.out.println(playerNames.get(currentPlayer) + " draws four.");
-                    }
-                    next();
-                } else {
-                    next();
-                }
+                effectFor(rank(card), state).apply();
             } else {
-                next();
+                state.next();
             }
         }
         if (!quiet) {
@@ -234,17 +207,27 @@ public class Main {
         }
     }
 
-	private static void decideWinner(String name) {
+    static CardEffect effectFor(String rank, GameState state) {
+        switch (rank) {
+            case "SKIP":           return new SkipEffect(state);
+            case "REVERSE":        return new ReverseEffect(state);
+            case "DRAW_TWO":       return new DrawTwoEffect(state);
+            case "WILD_DRAW_FOUR": return new DrawFourEffect(state);
+            default:               return new NumberEffect(state);
+        }
+    }
+
+	private static void decideWinner(String name, GameState state) {
 		int points = 0;
-		for (int i = 0; i < hands.size(); i++) {
-		    if (i != currentPlayer) {
-		        for (int j = 0; j < hands.get(i).size(); j++) {
-		            points += points(hands.get(i).get(j));
+		for (int i = 0; i < state.hands.size(); i++) {
+		    if (i != state.currentPlayer) {
+		        for (int j = 0; j < state.hands.get(i).size(); j++) {
+		            points += points(state.hands.get(i).get(j));
 		        }
 		    }
 		}
-		scores[currentPlayer] += points;
-		if (!quiet) {
+		scores[state.currentPlayer] += points;
+		if (!state.quiet) {
 		    System.out.println(name + " wins and scores " + points);
 		}
 	}
@@ -291,19 +274,7 @@ public class Main {
         }
 	}
 
-    static String draw() {
-        if (deck.size() == 0) {
-            deck.addAll(discard);
-            discard.clear();
-            Collections.shuffle(deck, random);
-        }
-        if (deck.size() == 0) {
-            return "W";
-        }
-        return deck.remove(0);
-    }
-
-    static int chooseBotCard(ArrayList<String> hand) {
+    static int chooseBotCard(ArrayList<String> hand, String upCard, String calledColor) {
         for (int i = 0; i < hand.size(); i++) {
             String card = hand.get(i);
             boolean ok = false;
@@ -493,14 +464,16 @@ public class Main {
         return 0;
     }
 
-    static void next() {
-        currentPlayer += direction;
-        if (currentPlayer >= playerNames.size()) {
-            currentPlayer = 0;
+    static String draw() {
+        if (deck.size() == 0) {
+            deck.addAll(discard);
+            discard.clear();
+            Collections.shuffle(deck, random);
         }
-        if (currentPlayer < 0) {
-            currentPlayer = playerNames.size() - 1;
+        if (deck.size() == 0) {
+            return "W";
         }
+        return deck.remove(0);
     }
 
     static String join(ArrayList<String> cards) {
@@ -532,28 +505,22 @@ public class Main {
         hPrio.add("G+2");
         hPrio.add("GS");
         hPrio.add("G1");
-        upCard = "G9";
-        calledColor = "";
-        if (chooseBotCard(hPrio) == 0) passed++; else fail("bot +2 before skip");
+        if (chooseBotCard(hPrio, "G9", "") == 0) passed++; else fail("bot +2 before skip");
 
         ArrayList<String> hSkip = new ArrayList<>();
-        hSkip.add("GS"); 
+        hSkip.add("GS");
         hSkip.add("G1");
         hSkip.add("W");
-        if (chooseBotCard(hSkip) == 0) passed++; else fail("bot skip before number");
+        if (chooseBotCard(hSkip, "G9", "") == 0) passed++; else fail("bot skip before number");
 
         ArrayList<String> hNone = new ArrayList<>();
         hNone.add("B1");
-        upCard = "R9";
-        calledColor = "";
-        if (chooseBotCard(hNone) == -1) passed++; else fail("bot draws when no legal card");
+        if (chooseBotCard(hNone, "R9", "") == -1) passed++; else fail("bot draws when no legal card");
 
         ArrayList<String> hRev = new ArrayList<>();
         hRev.add("GR");
         hRev.add("W");
-        upCard = "RR";
-        calledColor = "";
-        if (chooseBotCard(hRev) == 1) passed++; else fail("bot reverse bug");
+        if (chooseBotCard(hRev, "RR", "") == 1) passed++; else fail("bot reverse bug");
 
         ArrayList<String> hTie = new ArrayList<>();
         hTie.add("R1");
@@ -564,9 +531,7 @@ public class Main {
         h.add("B3");
         h.add("R4");
         h.add("W");
-        upCard = "R9";
-        calledColor = "";
-        if (chooseBotCard(h) == 1) passed++; else fail("bot normal before wild");
+        if (chooseBotCard(h, "R9", "") == 1) passed++; else fail("bot normal before wild");
 
         ArrayList<String> h2 = new ArrayList<String>();
         h2.add("B1");
@@ -575,19 +540,20 @@ public class Main {
         if (chooseBotColor(h2).equals("B")) passed++; else fail("bot color");
 
         // next behavior
-        playerNames.clear();
-        playerNames.add("The Deep");
-        playerNames.add("A-Train");
-        playerNames.add("Black Noir");
-        currentPlayer = 2; 
-        direction = 1; 
-        next();
-        if (currentPlayer == 0) passed++; else fail("next wraps around in clockwise");
+        ArrayList<String> testPlayers = new ArrayList<>();
+        testPlayers.add("The Deep");
+        testPlayers.add("A-Train");
+        testPlayers.add("Black Noir");
+        GameState testState = new GameState("", "", 1, 2,
+                new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
+                testPlayers, new ArrayList<>(), true, random, scanner);
+        testState.next();
+        if (testState.currentPlayer == 0) passed++; else fail("next wraps around in clockwise");
 
-        currentPlayer = 0; 
-        direction = -1;
-        next();
-        if (currentPlayer == 2) passed++; else fail("next wraps arount in counterclockwise");
+        testState.currentPlayer = 0;
+        testState.direction = -1;
+        testState.next();
+        if (testState.currentPlayer == 2) passed++; else fail("next wraps arount in counterclockwise");
 
         // points behavior
         if (points("R0")  == 0)  passed++; else fail("points R0 is 0");
