@@ -363,13 +363,9 @@ public class Main {
             } catch (Exception ignored) {
             }
             for (int i = 0; i < hand.size(); i++) {
-                if (hand.get(i).equals(input)) {
-                    if (isLegal(hand.get(i), upCard, calledColor)) {
-                        return i;
-                    }
-                    System.out.println("That card is not legal.");
-                }
+                if (hand.get(i).equals(input)) { return i; }
             }
+
             System.out.println("Card not found.");
         }
     }
