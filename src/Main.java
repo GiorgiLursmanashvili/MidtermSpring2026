@@ -507,10 +507,46 @@ public class Main {
         if (color("R5").equals("R")) passed++; else fail("color R5");
         if (rank("G+2").equals("DRAW_TWO")) passed++; else fail("rank +2");
         if (points("W4") == 50) passed++; else fail("wild points");
+        
+        // IsLegal Behavior
+        if (isLegal("GS", "RS", "")) passed++; else fail("rank match skip-on-skip");
         if (isLegal("R2", "R9", "")) passed++; else fail("same color");
         if (isLegal("G9", "R9", "")) passed++; else fail("same number");
         if (isLegal("B3", "W", "B")) passed++; else fail("called color");
         if (!isLegal("B3", "R9", "")) passed++; else fail("illegal mismatch");
+  
+        //chooseBotCard Behavior
+        ArrayList<String> hPrio = new ArrayList<>();
+        hPrio.add("G+2");
+        hPrio.add("GS");
+        hPrio.add("G1");
+        upCard = "G9";
+        calledColor = "";
+        if (chooseBotCard(hPrio) == 0) passed++; else fail("bot +2 before skip");
+
+        ArrayList<String> hSkip = new ArrayList<>();
+        hSkip.add("GS"); 
+        hSkip.add("G1");
+        hSkip.add("W");
+        if (chooseBotCard(hSkip) == 0) passed++; else fail("bot skip before number");
+
+        ArrayList<String> hNone = new ArrayList<>();
+        hNone.add("B1");
+        upCard = "R9";
+        calledColor = "";
+        if (chooseBotCard(hNone) == -1) passed++; else fail("bot draws when no legal card");
+
+        ArrayList<String> hRev = new ArrayList<>();
+        hRev.add("GR");
+        hRev.add("W");
+        upCard = "RR";
+        calledColor = "";
+        if (chooseBotCard(hRev) == 1) passed++; else fail("bot reverse bug");
+
+        ArrayList<String> hTie = new ArrayList<>();
+        hTie.add("R1");
+        hTie.add("B1");
+        if (chooseBotColor(hTie).equals("R")) passed++; else fail("bot color tie R wins");
 
         ArrayList<String> h = new ArrayList<String>();
         h.add("B3");
@@ -526,6 +562,35 @@ public class Main {
         h2.add("R3");
         if (chooseBotColor(h2).equals("B")) passed++; else fail("bot color");
 
+        // next behavior
+        playerNames.clear();
+        playerNames.add("The Deep");
+        playerNames.add("A-Train");
+        playerNames.add("Black Noir");
+        currentPlayer = 2; 
+        direction = 1; 
+        next();
+        if (currentPlayer == 0) passed++; else fail("next wraps around in clockwise");
+
+        currentPlayer = 0; 
+        direction = -1;
+        next();
+        if (currentPlayer == 2) passed++; else fail("next wraps arount in counterclockwise");
+
+        // points behavior
+        if (points("R0")  == 0)  passed++; else fail("points R0 is 0");
+        if (points("B7")  == 7)  passed++; else fail("points B7 is 7");
+        if (points("GS")  == 20) passed++; else fail("points GS skip is 20");
+        if (points("YR")  == 20) passed++; else fail("points YR reverse is 20");
+        if (points("B+2") == 20) passed++; else fail("points B+2 is 20");
+        if (points("W")   == 50) passed++; else fail("points W wild is 50");
+        if (points("W4")  == 50) passed++; else fail("points W4 is 50");
+        
+        // numbers check
+        if (number("R0") == 0)  passed++; else fail("number R0 is zero");
+        if (number("GS") == -1) passed++; else fail("number non-card returns -1");
+
+        
         System.out.println("Passed " + passed + " characterization checks.");
     }
 
