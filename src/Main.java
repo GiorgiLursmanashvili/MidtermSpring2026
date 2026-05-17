@@ -83,40 +83,10 @@ public class Main {
     }
 
     static void playGame() {
-        deck.clear();
-        String[] colors = {"R", "Y", "G", "B"};
-        for (int c = 0; c < colors.length; c++) {
-            deck.add(colors[c] + "0");
-            for (int n = 1; n <= 9; n++) {
-                deck.add(colors[c] + n);
-                deck.add(colors[c] + n);
-            }
-            deck.add(colors[c] + "S");
-            deck.add(colors[c] + "S");
-            deck.add(colors[c] + "R");
-            deck.add(colors[c] + "R");
-            deck.add(colors[c] + "+2");
-            deck.add(colors[c] + "+2");
-        }
-        for (int i = 0; i < 4; i++) {
-            deck.add("W");
-            deck.add("W4");
-        }
+        constructDeck();
         Collections.shuffle(deck, random);
-        discard.clear();
-        for (int i = 0; i < hands.size(); i++) {
-            hands.get(i).clear();
-        }
-        for (int i = 0; i < playerNames.size(); i++) {
-            for (int j = 0; j < 7; j++) {
-                hands.get(i).add(draw());
-            }
-        }
-        upCard = draw();
-        while (upCard.startsWith("W")) {
-            discard.add(upCard);
-            upCard = draw();
-        }
+        dealCards();
+        flipFirstCard();
         calledColor = "";
         direction = 1;
         currentPlayer = random.nextInt(playerNames.size());
@@ -220,18 +190,7 @@ public class Main {
                 }
 
                 if (hand.size() == 0) {
-                    int points = 0;
-                    for (int i = 0; i < hands.size(); i++) {
-                        if (i != currentPlayer) {
-                            for (int j = 0; j < hands.get(i).size(); j++) {
-                                points += points(hands.get(i).get(j));
-                            }
-                        }
-                    }
-                    scores[currentPlayer] += points;
-                    if (!quiet) {
-                        System.out.println(name + " wins and scores " + points);
-                    }
+                    decideWinner(name);
                     return;
                 }
 
@@ -274,6 +233,63 @@ public class Main {
             System.out.println("Game stopped at safety limit.");
         }
     }
+
+	private static void decideWinner(String name) {
+		int points = 0;
+		for (int i = 0; i < hands.size(); i++) {
+		    if (i != currentPlayer) {
+		        for (int j = 0; j < hands.get(i).size(); j++) {
+		            points += points(hands.get(i).get(j));
+		        }
+		    }
+		}
+		scores[currentPlayer] += points;
+		if (!quiet) {
+		    System.out.println(name + " wins and scores " + points);
+		}
+	}
+
+	private static void flipFirstCard() {
+		upCard = draw();
+        while (upCard.startsWith("W")) {
+            discard.add(upCard);
+            upCard = draw();
+        }
+	}
+
+	private static void dealCards() {
+		discard.clear();
+        for (int i = 0; i < hands.size(); i++) {
+            hands.get(i).clear();
+        }
+        for (int i = 0; i < playerNames.size(); i++) {
+            for (int j = 0; j < 7; j++) {
+                hands.get(i).add(draw());
+            }
+        }
+	}
+
+	private static void constructDeck() {
+		deck.clear();
+        String[] colors = {"R", "Y", "G", "B"};
+        for (int c = 0; c < colors.length; c++) {
+            deck.add(colors[c] + "0");
+            for (int n = 1; n <= 9; n++) {
+                deck.add(colors[c] + n);
+                deck.add(colors[c] + n);
+            }
+            deck.add(colors[c] + "S");
+            deck.add(colors[c] + "S");
+            deck.add(colors[c] + "R");
+            deck.add(colors[c] + "R");
+            deck.add(colors[c] + "+2");
+            deck.add(colors[c] + "+2");
+        }
+        for (int i = 0; i < 4; i++) {
+            deck.add("W");
+            deck.add("W4");
+        }
+	}
 
     static String draw() {
         if (deck.size() == 0) {
