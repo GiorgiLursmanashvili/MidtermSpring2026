@@ -56,10 +56,10 @@ public class GameView {
         if (!quiet) System.out.println("Game stopped at safety limit.");
     }
 
-    void displayFinalScores(ArrayList<String> playerNames, int[] scores) {
+    void displayFinalScores(ArrayList<Player> players, int[] scores) {
         System.out.println("\nFinal scores:");
-        for (int playerIndex = 0; playerIndex < playerNames.size(); playerIndex++) {
-            System.out.println(playerNames.get(playerIndex) + ": " + scores[playerIndex]);
+        for (int playerIndex = 0; playerIndex < players.size(); playerIndex++) {
+            System.out.println(players.get(playerIndex).name + ": " + scores[playerIndex]);
         }
     }
 

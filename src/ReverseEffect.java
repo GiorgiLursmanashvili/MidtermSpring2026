@@ -8,7 +8,7 @@ public class ReverseEffect implements CardEffect {
     @Override
     public void apply() {
         state.direction *= -1;
-        if (state.playerNames.size() == 2) {
+        if (state.players.size() == 2) {
             state.next();
             state.next();
         } else {

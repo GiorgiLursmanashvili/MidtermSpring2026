@@ -3,9 +3,7 @@ import java.util.Collections;
 import java.util.Random;
 
 public class GameController {
-    ArrayList<String> playerNames = new ArrayList<String>();
-    ArrayList<Boolean> humanPlayers = new ArrayList<Boolean>();
-    ArrayList<ArrayList<String>> hands = new ArrayList<ArrayList<String>>();
+    ArrayList<Player> players = new ArrayList<Player>();
     ArrayList<String> deck = new ArrayList<String>();
     ArrayList<String> discard = new ArrayList<String>();
     int[] scores = new int[10];
@@ -21,18 +19,12 @@ public class GameController {
     }
 
     void setupPlayers(int bots, boolean human) {
-        playerNames.clear();
-        humanPlayers.clear();
-        hands.clear();
+        players.clear();
         if (human) {
-            playerNames.add("You");
-            humanPlayers.add(Boolean.TRUE);
-            hands.add(new ArrayList<String>());
+            players.add(new Player("You", true));
         }
         for (int botNum = 1; botNum <= bots; botNum++) {
-            playerNames.add("Bot" + botNum);
-            humanPlayers.add(Boolean.FALSE);
-            hands.add(new ArrayList<String>());
+            players.add(new Player("Bot" + botNum, false));
         }
     }
 
@@ -41,97 +33,81 @@ public class GameController {
         Collections.shuffle(deck, random);
         dealCards();
         String startUpCard = flipFirstCard();
-        int currentPlayer = random.nextInt(playerNames.size());
+        int currentPlayer = random.nextInt(players.size());
 
         GameState state = new GameState(startUpCard, "", 1, currentPlayer,
-                deck, discard, hands, playerNames, humanPlayers, quiet, random, view.scanner);
+                deck, discard, players, quiet, random, view.scanner);
 
         int guard = 0;
         while (guard < 3000) {
             guard++;
-            String name = state.playerNames.get(state.currentPlayer);
-            ArrayList<String> hand = state.hands.get(state.currentPlayer);
+            Player player = state.players.get(state.currentPlayer);
 
             view.displayUpCard(state.upCard, state.calledColor);
-            view.displayHand(name, hand);
+            view.displayHand(player.name, player.hand);
 
             int chosen = -1;
-            if (state.humanPlayers.get(state.currentPlayer).booleanValue()) {
-                chosen = view.askHuman(hand);
+            if (player.isHuman) {
+                chosen = view.askHuman(player.hand);
             } else {
-                chosen = chooseBotCard(hand, state.upCard, state.calledColor);
+                chosen = chooseBotCard(player.hand, state.upCard, state.calledColor);
             }
 
             if (chosen == -1) {
                 String drawn = state.draw();
-                hand.add(drawn);
-                view.displayDraw(name, drawn);
+                player.hand.add(drawn);
+                view.displayDraw(player.name, drawn);
                 if (CardUtils.isLegal(drawn, state.upCard, state.calledColor)) {
-                    if (!state.humanPlayers.get(state.currentPlayer).booleanValue()) {
-                        chosen = hand.size() - 1;
+                    if (!player.isHuman) {
+                        chosen = player.hand.size() - 1;
                     } else {
                         if (view.askPlayDrawn(drawn)) {
-                            chosen = hand.size() - 1;
+                            chosen = player.hand.size() - 1;
                         }
                     }
                 }
             }
 
             if (chosen >= 0) {
-                if (chosen >= hand.size()) {
-                    view.displayPenalty(name);
-                    hand.add(state.draw());
+                if (chosen >= player.hand.size()) {
+                    view.displayPenalty(player.name);
+                    player.hand.add(state.draw());
                     state.next();
                     continue;
                 }
 
-                String card = hand.get(chosen);
-                boolean ok = false;
-                String cardColor = CardUtils.color(card);
-                String upColor = CardUtils.color(state.upCard);
-                String cardRank = CardUtils.rank(card);
-                String upRank = CardUtils.rank(state.upCard);
+                String card = player.hand.get(chosen);
 
-                if (card.startsWith("W")) {
-                    ok = true;
-                } else if (cardColor.equals(upColor)) {
-                    ok = true;
-                } else if (!state.calledColor.equals("") && cardColor.equals(state.calledColor)) {
-                    ok = true;
-                } else if (cardRank.equals(upRank) && !cardRank.equals("NUMBER")) {
-                    ok = true;
-                } else if (cardRank.equals("NUMBER") && upRank.equals("NUMBER") && CardUtils.number(card) == CardUtils.number(state.upCard)) {
-                    ok = true;
-                }
-
-                if (!ok) {
-                    view.displayIllegalCard(name, card);
-                    hand.add(state.draw());
+                if (!CardUtils.isLegal(card, state.upCard, state.calledColor)) {
+                    view.displayIllegalCard(player.name, card);
+                    player.hand.add(state.draw());
                     state.next();
                     continue;
                 }
 
-                hand.remove(chosen);
+                player.hand.remove(chosen);
                 state.discard.add(state.upCard);
                 state.upCard = card;
                 state.calledColor = "";
-                view.displayPlay(name, card);
+                view.displayPlay(player.name, card);
 
                 if (card.equals("W") || card.equals("W4")) {
-                    if (state.humanPlayers.get(state.currentPlayer).booleanValue()) {
+                    if (player.isHuman) {
                         state.calledColor = view.askColor();
                     } else {
-                        state.calledColor = chooseBotColor(hand);
+                        state.calledColor = chooseBotColor(player.hand);
                     }
-                    view.displayCallColor(name, state.calledColor);
+                    view.displayCallColor(player.name, state.calledColor);
                 }
 
-                if (hand.size() == 1) {
-                    view.displayUno(name);
+                if (player.hand.size() == 1) {
+                    view.displayUno(player.name);
                 }
 
-                if (hand.size() == 0) {
-                    decideWinner(name, state);
+                if (player.hand.size() == 0) {
+                    int points = calculatePoints(state);
+                    scores[state.currentPlayer] += points;
+                    view.displayWinner(player.name, points);
                     return;
                 }
 
@@ -141,6 +117,18 @@ public class GameController {
             }
         }
         view.displayGameStopped();
+    }
+
+    private int calculatePoints(GameState state) {
+        int points = 0;
+        for (int playerIndex = 0; playerIndex < state.players.size(); playerIndex++) {
+            if (playerIndex != state.currentPlayer) {
+                for (String card : state.players.get(playerIndex).hand) {
+                    points += CardUtils.points(card);
+                }
+            }
+        }
+        return points;
     }
 
     private String flipFirstCard() {
@@ -154,12 +142,12 @@ public class GameController {
 
     private void dealCards() {
         discard.clear();
-        for (int playerIndex = 0; playerIndex < hands.size(); playerIndex++) {
-            hands.get(playerIndex).clear();
+        for (Player player : players) {
+            player.hand.clear();
         }
-        for (int playerIndex = 0; playerIndex < playerNames.size(); playerIndex++) {
+        for (Player player : players) {
             for (int dealIndex = 0; dealIndex < 7; dealIndex++) {
-                hands.get(playerIndex).add(draw());
+                player.hand.add(draw());
             }
         }
     }
@@ -196,19 +184,6 @@ public class GameController {
         return deck.remove(0);
     }
 
-    private void decideWinner(String name, GameState state) {
-        int points = 0;
-        for (int playerIndex = 0; playerIndex < state.hands.size(); playerIndex++) {
-            if (playerIndex != state.currentPlayer) {
-                for (int cardIndex = 0; cardIndex < state.hands.get(playerIndex).size(); cardIndex++) {
-                    points += CardUtils.points(state.hands.get(playerIndex).get(cardIndex));
-                }
-            }
-        }
-        scores[state.currentPlayer] += points;
-        view.displayWinner(name, points);
-    }
-
     private CardEffect effectFor(String rank, GameState state) {
         switch (rank) {
             case "SKIP":           return new SkipEffect(state);
@@ -222,37 +197,19 @@ public class GameController {
     static int chooseBotCard(ArrayList<String> hand, String upCard, String calledColor) {
         for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
             String card = hand.get(cardIndex);
-            boolean ok = false;
-            if (card.startsWith("W")) ok = true;
-            else if (CardUtils.color(card).equals(CardUtils.color(upCard))) ok = true;
-            else if (!calledColor.equals("") && CardUtils.color(card).equals(calledColor)) ok = true;
-            else if (CardUtils.rank(card).equals(CardUtils.rank(upCard)) && !CardUtils.rank(card).equals("NUMBER")) ok = true;
-            else if (CardUtils.rank(card).equals("NUMBER") && CardUtils.rank(upCard).equals("NUMBER") && CardUtils.number(card) == CardUtils.number(upCard)) ok = true;
-            if (CardUtils.rank(card).equals("DRAW_TWO") && ok) {
+            if (CardUtils.rank(card).equals("DRAW_TWO") && CardUtils.isLegal(card, upCard, calledColor)) {
                 return cardIndex;
             }
         }
         for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
             String card = hand.get(cardIndex);
-            boolean ok = false;
-            if (card.startsWith("W")) ok = true;
-            else if (CardUtils.color(card).equals(CardUtils.color(upCard))) ok = true;
-            else if (!calledColor.equals("") && CardUtils.color(card).equals(calledColor)) ok = true;
-            else if (CardUtils.rank(card).equals(CardUtils.rank(upCard)) && !CardUtils.rank(card).equals("NUMBER")) ok = true;
-            else if (CardUtils.rank(card).equals("NUMBER") && CardUtils.rank(upCard).equals("NUMBER") && CardUtils.number(card) == CardUtils.number(upCard)) ok = true;
-            if (CardUtils.rank(card).equals("SKIP") && ok) {
+            if (CardUtils.rank(card).equals("SKIP") && CardUtils.isLegal(card, upCard, calledColor)) {
                 return cardIndex;
             }
         }
         for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
             String card = hand.get(cardIndex);
-            boolean ok = false;
-            if (card.startsWith("W")) ok = true;
-            else if (CardUtils.color(card).equals(CardUtils.color(upCard))) ok = true;
-            else if (!calledColor.equals("") && CardUtils.color(card).equals(calledColor)) ok = true;
-            else if (CardUtils.rank(card).equals(CardUtils.rank(upCard)) && !CardUtils.rank(card).equals("NUMBER")) ok = true;
-            else if (CardUtils.rank(card).equals("NUMBER") && CardUtils.rank(upCard).equals("NUMBER") && CardUtils.number(card) == CardUtils.number(upCard)) ok = true;
-            if (CardUtils.rank(card).equals("NUMBER") && ok) {
+            if (CardUtils.rank(card).equals("NUMBER") && CardUtils.isLegal(card, upCard, calledColor)) {
                 return cardIndex;
             }
         }

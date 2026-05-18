@@ -8,11 +8,12 @@ public class DrawFourEffect implements CardEffect {
     @Override
     public void apply() {
         state.next();
-        for (int i = 0; i < 4; i++) {
-            state.hands.get(state.currentPlayer).add(state.draw());
+        Player target = state.players.get(state.currentPlayer);
+        for (int drawIndex = 0; drawIndex < 4; drawIndex++) {
+            target.hand.add(state.draw());
         }
         if (!state.quiet) {
-            System.out.println(state.playerNames.get(state.currentPlayer) + " draws four.");
+            System.out.println(target.name + " draws four.");
         }
         state.next();
     }

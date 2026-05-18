@@ -38,7 +38,7 @@ public class Main {
         GameController controller = new GameController(quiet, random, view);
         controller.setupPlayers(bots, human);
 
-        if (controller.playerNames.size() < 2 || controller.playerNames.size() > 4) {
+        if (controller.players.size() < 2 || controller.players.size() > 4) {
             System.out.println("UNO needs 2 to 4 players.");
             return;
         }
@@ -48,7 +48,7 @@ public class Main {
             controller.playGame();
         }
 
-        view.displayFinalScores(controller.playerNames, controller.scores);
+        view.displayFinalScores(controller.players, controller.scores);
     }
 
     static void selfTest() {
@@ -104,13 +104,12 @@ public class Main {
         if (GameController.chooseBotColor(h2).equals("B")) passed++; else fail("bot color");
 
         // next behavior
-        ArrayList<String> testPlayers = new ArrayList<>();
-        testPlayers.add("The Deep");
-        testPlayers.add("A-Train");
-        testPlayers.add("Black Noir");
+        ArrayList<Player> testPlayers = new ArrayList<>();
+        testPlayers.add(new Player("The Deep", false));
+        testPlayers.add(new Player("A-Train", false));
+        testPlayers.add(new Player("Black Noir", false));
         GameState testState = new GameState("", "", 1, 2,
-                new ArrayList<>(), new ArrayList<>(), new ArrayList<>(),
-                testPlayers, new ArrayList<>(), true, random, scanner);
+                new ArrayList<>(), new ArrayList<>(), testPlayers, true, random, scanner);
         testState.next();
         if (testState.currentPlayer == 0) passed++; else fail("next wraps around in clockwise");
 

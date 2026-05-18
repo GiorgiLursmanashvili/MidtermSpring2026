@@ -8,10 +8,11 @@ public class DrawTwoEffect implements CardEffect {
     @Override
     public void apply() {
         state.next();
-        state.hands.get(state.currentPlayer).add(state.draw());
-        state.hands.get(state.currentPlayer).add(state.draw());
+        Player target = state.players.get(state.currentPlayer);
+        target.hand.add(state.draw());
+        target.hand.add(state.draw());
         if (!state.quiet) {
-            System.out.println(state.playerNames.get(state.currentPlayer) + " draws two.");
+            System.out.println(target.name + " draws two.");
         }
         state.next();
     }

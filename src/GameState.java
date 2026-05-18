@@ -10,26 +10,21 @@ public class GameState {
     int currentPlayer;
     ArrayList<String> deck;
     ArrayList<String> discard;
-    ArrayList<ArrayList<String>> hands;
-    ArrayList<String> playerNames;
-    ArrayList<Boolean> humanPlayers;
+    ArrayList<Player> players;
     boolean quiet;
     Random random;
     Scanner scanner;
 
     GameState(String upCard, String calledColor, int direction, int currentPlayer,
               ArrayList<String> deck, ArrayList<String> discard,
-              ArrayList<ArrayList<String>> hands, ArrayList<String> playerNames,
-              ArrayList<Boolean> humanPlayers, boolean quiet, Random random, Scanner scanner) {
+              ArrayList<Player> players, boolean quiet, Random random, Scanner scanner) {
         this.upCard = upCard;
         this.calledColor = calledColor;
         this.direction = direction;
         this.currentPlayer = currentPlayer;
         this.deck = deck;
         this.discard = discard;
-        this.hands = hands;
-        this.playerNames = playerNames;
-        this.humanPlayers = humanPlayers;
+        this.players = players;
         this.quiet = quiet;
         this.random = random;
         this.scanner = scanner;
@@ -37,8 +32,8 @@ public class GameState {
 
     void next() {
         currentPlayer += direction;
-        if (currentPlayer >= playerNames.size()) currentPlayer = 0;
-        if (currentPlayer < 0) currentPlayer = playerNames.size() - 1;
+        if (currentPlayer >= players.size()) currentPlayer = 0;
+        if (currentPlayer < 0) currentPlayer = players.size() - 1;
     }
 
     String draw() {
