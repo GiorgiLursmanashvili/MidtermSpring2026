@@ -13,21 +13,21 @@ public class Main {
         boolean quiet = false;
         long seed = System.currentTimeMillis();
 
-        for (int i = 0; i < args.length; i++) {
-            if (args[i].equals("--bots") && i + 1 < args.length) {
-                bots = Integer.parseInt(args[++i]);
-            } else if (args[i].equals("--games") && i + 1 < args.length) {
-                games = Integer.parseInt(args[++i]);
-            } else if (args[i].equals("--human")) {
+        for (int argIndex = 0; argIndex < args.length; argIndex++) {
+            if (args[argIndex].equals("--bots") && argIndex + 1 < args.length) {
+                bots = Integer.parseInt(args[++argIndex]);
+            } else if (args[argIndex].equals("--games") && argIndex + 1 < args.length) {
+                games = Integer.parseInt(args[++argIndex]);
+            } else if (args[argIndex].equals("--human")) {
                 human = true;
-            } else if (args[i].equals("--quiet")) {
+            } else if (args[argIndex].equals("--quiet")) {
                 quiet = true;
-            } else if (args[i].equals("--seed") && i + 1 < args.length) {
-                seed = Long.parseLong(args[++i]);
-            } else if (args[i].equals("--self-test")) {
+            } else if (args[argIndex].equals("--seed") && argIndex + 1 < args.length) {
+                seed = Long.parseLong(args[++argIndex]);
+            } else if (args[argIndex].equals("--self-test")) {
                 selfTest();
                 return;
-            } else if (args[i].equals("--help")) {
+            } else if (args[argIndex].equals("--help")) {
                 System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--human] [--quiet] [--seed N]");
                 return;
             }
@@ -43,8 +43,8 @@ public class Main {
             return;
         }
 
-        for (int g = 1; g <= games; g++) {
-            view.displayGameHeader(g);
+        for (int gameNum = 1; gameNum <= games; gameNum++) {
+            view.displayGameHeader(gameNum);
             controller.playGame();
         }
 

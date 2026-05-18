@@ -29,8 +29,8 @@ public class GameController {
             humanPlayers.add(Boolean.TRUE);
             hands.add(new ArrayList<String>());
         }
-        for (int i = 1; i <= bots; i++) {
-            playerNames.add("Bot" + i);
+        for (int botNum = 1; botNum <= bots; botNum++) {
+            playerNames.add("Bot" + botNum);
             humanPlayers.add(Boolean.FALSE);
             hands.add(new ArrayList<String>());
         }
@@ -154,12 +154,12 @@ public class GameController {
 
     private void dealCards() {
         discard.clear();
-        for (int i = 0; i < hands.size(); i++) {
-            hands.get(i).clear();
+        for (int playerIndex = 0; playerIndex < hands.size(); playerIndex++) {
+            hands.get(playerIndex).clear();
         }
-        for (int i = 0; i < playerNames.size(); i++) {
-            for (int j = 0; j < 7; j++) {
-                hands.get(i).add(draw());
+        for (int playerIndex = 0; playerIndex < playerNames.size(); playerIndex++) {
+            for (int dealIndex = 0; dealIndex < 7; dealIndex++) {
+                hands.get(playerIndex).add(draw());
             }
         }
     }
@@ -167,20 +167,20 @@ public class GameController {
     private void constructDeck() {
         deck.clear();
         String[] colors = {"R", "Y", "G", "B"};
-        for (int c = 0; c < colors.length; c++) {
-            deck.add(colors[c] + "0");
-            for (int n = 1; n <= 9; n++) {
-                deck.add(colors[c] + n);
-                deck.add(colors[c] + n);
+        for (int colorIndex = 0; colorIndex < colors.length; colorIndex++) {
+            deck.add(colors[colorIndex] + "0");
+            for (int cardNumber = 1; cardNumber <= 9; cardNumber++) {
+                deck.add(colors[colorIndex] + cardNumber);
+                deck.add(colors[colorIndex] + cardNumber);
             }
-            deck.add(colors[c] + "S");
-            deck.add(colors[c] + "S");
-            deck.add(colors[c] + "R");
-            deck.add(colors[c] + "R");
-            deck.add(colors[c] + "+2");
-            deck.add(colors[c] + "+2");
+            deck.add(colors[colorIndex] + "S");
+            deck.add(colors[colorIndex] + "S");
+            deck.add(colors[colorIndex] + "R");
+            deck.add(colors[colorIndex] + "R");
+            deck.add(colors[colorIndex] + "+2");
+            deck.add(colors[colorIndex] + "+2");
         }
-        for (int i = 0; i < 4; i++) {
+        for (int wildIndex = 0; wildIndex < 4; wildIndex++) {
             deck.add("W");
             deck.add("W4");
         }
@@ -198,10 +198,10 @@ public class GameController {
 
     private void decideWinner(String name, GameState state) {
         int points = 0;
-        for (int i = 0; i < state.hands.size(); i++) {
-            if (i != state.currentPlayer) {
-                for (int j = 0; j < state.hands.get(i).size(); j++) {
-                    points += CardUtils.points(state.hands.get(i).get(j));
+        for (int playerIndex = 0; playerIndex < state.hands.size(); playerIndex++) {
+            if (playerIndex != state.currentPlayer) {
+                for (int cardIndex = 0; cardIndex < state.hands.get(playerIndex).size(); cardIndex++) {
+                    points += CardUtils.points(state.hands.get(playerIndex).get(cardIndex));
                 }
             }
         }
@@ -220,8 +220,8 @@ public class GameController {
     }
 
     static int chooseBotCard(ArrayList<String> hand, String upCard, String calledColor) {
-        for (int i = 0; i < hand.size(); i++) {
-            String card = hand.get(i);
+        for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
+            String card = hand.get(cardIndex);
             boolean ok = false;
             if (card.startsWith("W")) ok = true;
             else if (CardUtils.color(card).equals(CardUtils.color(upCard))) ok = true;
@@ -229,11 +229,11 @@ public class GameController {
             else if (CardUtils.rank(card).equals(CardUtils.rank(upCard)) && !CardUtils.rank(card).equals("NUMBER")) ok = true;
             else if (CardUtils.rank(card).equals("NUMBER") && CardUtils.rank(upCard).equals("NUMBER") && CardUtils.number(card) == CardUtils.number(upCard)) ok = true;
             if (CardUtils.rank(card).equals("DRAW_TWO") && ok) {
-                return i;
+                return cardIndex;
             }
         }
-        for (int i = 0; i < hand.size(); i++) {
-            String card = hand.get(i);
+        for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
+            String card = hand.get(cardIndex);
             boolean ok = false;
             if (card.startsWith("W")) ok = true;
             else if (CardUtils.color(card).equals(CardUtils.color(upCard))) ok = true;
@@ -241,11 +241,11 @@ public class GameController {
             else if (CardUtils.rank(card).equals(CardUtils.rank(upCard)) && !CardUtils.rank(card).equals("NUMBER")) ok = true;
             else if (CardUtils.rank(card).equals("NUMBER") && CardUtils.rank(upCard).equals("NUMBER") && CardUtils.number(card) == CardUtils.number(upCard)) ok = true;
             if (CardUtils.rank(card).equals("SKIP") && ok) {
-                return i;
+                return cardIndex;
             }
         }
-        for (int i = 0; i < hand.size(); i++) {
-            String card = hand.get(i);
+        for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
+            String card = hand.get(cardIndex);
             boolean ok = false;
             if (card.startsWith("W")) ok = true;
             else if (CardUtils.color(card).equals(CardUtils.color(upCard))) ok = true;
@@ -253,37 +253,37 @@ public class GameController {
             else if (CardUtils.rank(card).equals(CardUtils.rank(upCard)) && !CardUtils.rank(card).equals("NUMBER")) ok = true;
             else if (CardUtils.rank(card).equals("NUMBER") && CardUtils.rank(upCard).equals("NUMBER") && CardUtils.number(card) == CardUtils.number(upCard)) ok = true;
             if (CardUtils.rank(card).equals("NUMBER") && ok) {
-                return i;
+                return cardIndex;
             }
         }
-        for (int i = 0; i < hand.size(); i++) {
-            if (hand.get(i).startsWith("W")) {
-                return i;
+        for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
+            if (hand.get(cardIndex).startsWith("W")) {
+                return cardIndex;
             }
         }
         return -1;
     }
 
     static String chooseBotColor(ArrayList<String> hand) {
-        int r = 0;
-        int y = 0;
-        int g = 0;
-        int b = 0;
-        for (int i = 0; i < hand.size(); i++) {
-            String c = CardUtils.color(hand.get(i));
-            if (c.equals("R")) {
-                r++;
-            } else if (c.equals("Y")) {
-                y++;
-            } else if (c.equals("G")) {
-                g++;
-            } else if (c.equals("B")) {
-                b++;
+        int redCount = 0;
+        int yellowCount = 0;
+        int greenCount = 0;
+        int blueCount = 0;
+        for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
+            String cardColor = CardUtils.color(hand.get(cardIndex));
+            if (cardColor.equals("R")) {
+                redCount++;
+            } else if (cardColor.equals("Y")) {
+                yellowCount++;
+            } else if (cardColor.equals("G")) {
+                greenCount++;
+            } else if (cardColor.equals("B")) {
+                blueCount++;
             }
         }
-        if (r >= y && r >= g && r >= b) return "R";
-        else if (y >= r && y >= g && y >= b) return "Y";
-        else if (g >= r && g >= y && g >= b) return "G";
+        if (redCount >= yellowCount && redCount >= greenCount && redCount >= blueCount) return "R";
+        else if (yellowCount >= redCount && yellowCount >= greenCount && yellowCount >= blueCount) return "Y";
+        else if (greenCount >= redCount && greenCount >= yellowCount && greenCount >= blueCount) return "G";
         else return "B";
     }
 }

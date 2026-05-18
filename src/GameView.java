@@ -58,8 +58,8 @@ public class GameView {
 
     void displayFinalScores(ArrayList<String> playerNames, int[] scores) {
         System.out.println("\nFinal scores:");
-        for (int i = 0; i < playerNames.size(); i++) {
-            System.out.println(playerNames.get(i) + ": " + scores[i]);
+        for (int playerIndex = 0; playerIndex < playerNames.size(); playerIndex++) {
+            System.out.println(playerNames.get(playerIndex) + ": " + scores[playerIndex]);
         }
     }
 
@@ -73,8 +73,8 @@ public class GameView {
                 if (index >= 0 && index < hand.size()) return index;
             } catch (Exception ignored) {
             }
-            for (int i = 0; i < hand.size(); i++) {
-                if (hand.get(i).equals(input)) return i;
+            for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
+                if (hand.get(cardIndex).equals(input)) return cardIndex;
             }
             System.out.println("Card not found.");
         }
@@ -100,9 +100,9 @@ public class GameView {
 
     private String join(ArrayList<String> cards) {
         String out = "";
-        for (int i = 0; i < cards.size(); i++) {
-            out += i + ":" + cards.get(i);
-            if (i < cards.size() - 1) out += " ";
+        for (int cardIndex = 0; cardIndex < cards.size(); cardIndex++) {
+            out += cardIndex + ":" + cards.get(cardIndex);
+            if (cardIndex < cards.size() - 1) out += " ";
         }
         return out;
     }
