@@ -1,7 +1,6 @@
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Random;
-import java.util.Scanner;
 
 public class GameState {
     Card upCard;
@@ -13,11 +12,10 @@ public class GameState {
     ArrayList<Player> players;
     boolean quiet;
     Random random;
-    Scanner scanner;
 
     GameState(Card upCard, String calledColor, int direction, int currentPlayer,
               ArrayList<Card> deck, ArrayList<Card> discard,
-              ArrayList<Player> players, boolean quiet, Random random, Scanner scanner) {
+              ArrayList<Player> players, boolean quiet, Random random) {
         this.upCard = upCard;
         this.calledColor = calledColor;
         this.direction = direction;
@@ -27,7 +25,6 @@ public class GameState {
         this.players = players;
         this.quiet = quiet;
         this.random = random;
-        this.scanner = scanner;
     }
 
     void next() {

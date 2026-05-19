@@ -36,87 +36,85 @@ public class GameController {
         int currentPlayer = random.nextInt(players.size());
 
         GameState state = new GameState(startUpCard, "", 1, currentPlayer,
-                deck, discard, players, quiet, random, view.scanner);
+                deck, discard, players, quiet, random);
 
         int guard = 0;
         while (guard < 3000) {
             guard++;
-            Player player = state.players.get(state.currentPlayer);
-
-            view.displayUpCard(state.upCard.toString(), state.calledColor);
-            view.displayHand(player.name, player.hand);
-
-            int chosen = -1;
-            if (player.isHuman) {
-                chosen = view.askHuman(player.hand, state.upCard, state.calledColor);
-            } else {
-                chosen = chooseBotCard(player.hand, state.upCard, state.calledColor);
-            }
-
-            if (chosen == -1) {
-                Card drawn = state.draw();
-                player.hand.add(drawn);
-                view.displayDraw(player.name, drawn.toString());
-                if (drawn.isLegal(state.upCard, state.calledColor)) {
-                    if (!player.isHuman) {
-                        chosen = player.hand.size() - 1;
-                    } else {
-                        if (view.askPlayDrawn(drawn.toString())) {
-                            chosen = player.hand.size() - 1;
-                        }
-                    }
-                }
-            }
-
-            if (chosen >= 0) {
-                if (chosen >= player.hand.size()) {
-                    view.displayPenalty(player.name);
-                    player.hand.add(state.draw());
-                    state.next();
-                    continue;
-                }
-
-                Card card = player.hand.get(chosen);
-
-                if (!card.isLegal(state.upCard, state.calledColor)) {
-                    view.displayIllegalCard(player.name, card.toString());
-                    player.hand.add(state.draw());
-                    state.next();
-                    continue;
-                }
-
-                player.hand.remove(chosen);
-                state.discard.add(state.upCard);
-                state.upCard = card;
-                state.calledColor = "";
-                view.displayPlay(player.name, card.toString());
-
-                if (card.isWild()) {
-                    if (player.isHuman) {
-                        state.calledColor = view.askColor();
-                    } else {
-                        state.calledColor = chooseBotColor(player.hand);
-                    }
-                    view.displayCallColor(player.name, state.calledColor);
-                }
-
-                if (player.hand.size() == 1) {
-                    view.displayUno(player.name);
-                }
-
-                if (player.hand.size() == 0) {
-                    int points = calculatePoints(state);
-                    scores[state.currentPlayer] += points;
-                    view.displayWinner(player.name, points);
-                    return;
-                }
-
-                card.createEffect(state).apply();
-            } else {
-                state.next();
-            }
+            if (runTurn(state)) return;
         }
         view.displayGameStopped();
+    }
+
+    private boolean runTurn(GameState state) {
+        Player player = state.players.get(state.currentPlayer);
+        view.displayUpCard(state.upCard.toString(), state.calledColor);
+        view.displayHand(player.name, player.hand);
+
+        int chosen = player.isHuman
+                ? view.askHuman(player.hand, state.upCard, state.calledColor)
+                : chooseBotCard(player.hand, state.upCard, state.calledColor);
+
+        if (chosen == -1) {
+            Card drawn = state.draw();
+            player.hand.add(drawn);
+            view.displayDraw(player.name, drawn.toString());
+            if (drawn.isLegal(state.upCard, state.calledColor)) {
+                if (!player.isHuman) {
+                    chosen = player.hand.size() - 1;
+                } else if (view.askPlayDrawn(drawn.toString())) {
+                    chosen = player.hand.size() - 1;
+                }
+            }
+        }
+
+        if (chosen >= 0) {
+            return executePlay(chosen, player, state);
+        }
+        state.next();
+        return false;
+    }
+
+    private boolean executePlay(int chosen, Player player, GameState state) {
+        if (chosen >= player.hand.size()) {
+            view.displayPenalty(player.name);
+            player.hand.add(state.draw());
+            state.next();
+            return false;
+        }
+
+        Card card = player.hand.get(chosen);
+        if (!card.isLegal(state.upCard, state.calledColor)) {
+            view.displayIllegalCard(player.name, card.toString());
+            player.hand.add(state.draw());
+            state.next();
+            return false;
+        }
+
+        player.hand.remove(chosen);
+        state.discard.add(state.upCard);
+        state.upCard = card;
+        state.calledColor = "";
+        view.displayPlay(player.name, card.toString());
+
+        if (card.isWild()) {
+            state.calledColor = player.isHuman ? view.askColor() : chooseBotColor(player.hand);
+            view.displayCallColor(player.name, state.calledColor);
+        }
+
+        if (player.hand.size() == 1) {
+            view.displayUno(player.name);
+        }
+
+        if (player.hand.size() == 0) {
+            int points = calculatePoints(state);
+            scores[state.currentPlayer] += points;
+            view.displayWinner(player.name, points);
+            return true;
+        }
+
+        card.createEffect(state).apply();
+        return false;
     }
 
     private int calculatePoints(GameState state) {
@@ -204,7 +202,8 @@ public class GameController {
             }
         }
         for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
-            if (hand.get(cardIndex).isWild()) {
+            Card card = hand.get(cardIndex);
+            if (card.isWild() && card.isLegal(upCard, calledColor)) {
                 return cardIndex;
             }
         }
@@ -228,4 +227,3 @@ public class GameController {
         else return "B";
     }
 }
-

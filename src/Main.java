@@ -109,7 +109,7 @@ public class Main {
         testPlayers.add(new Player("A-Train", false));
         testPlayers.add(new Player("Black Noir", false));
         GameState testState = new GameState(Card.of("R0"), "", 1, 2,
-                new ArrayList<Card>(), new ArrayList<Card>(), testPlayers, true, random, scanner);
+                new ArrayList<Card>(), new ArrayList<Card>(), testPlayers, true, random);
         testState.next();
         if (testState.currentPlayer == 0) passed++; else fail("next wraps around in clockwise");
 
