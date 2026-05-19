@@ -53,63 +53,63 @@ public class Main {
 
     static void selfTest() {
         int passed = 0;
-        if (CardUtils.color("R5").equals("R")) passed++; else fail("color R5");
-        if (CardUtils.rank("G+2").equals("DRAW_TWO")) passed++; else fail("rank +2");
-        if (CardUtils.points("W4") == 50) passed++; else fail("wild points");
+        if (Card.of("R5").color == Card.Color.R) passed++; else fail("color R5");
+        if (Card.of("G+2").rank == Card.Rank.DRAW_TWO) passed++; else fail("rank +2");
+        if (Card.of("W4").points() == 50) passed++; else fail("wild points");
 
         // IsLegal Behavior
-        if (CardUtils.isLegal("GS", "RS", "")) passed++; else fail("rank match skip-on-skip");
-        if (CardUtils.isLegal("R2", "R9", "")) passed++; else fail("same color");
-        if (CardUtils.isLegal("G9", "R9", "")) passed++; else fail("same number");
-        if (CardUtils.isLegal("B3", "W", "B")) passed++; else fail("called color");
-        if (!CardUtils.isLegal("B3", "R9", "")) passed++; else fail("illegal mismatch");
+        if (Card.of("GS").isLegal(Card.of("RS"), "")) passed++; else fail("rank match skip-on-skip");
+        if (Card.of("R2").isLegal(Card.of("R9"), "")) passed++; else fail("same color");
+        if (Card.of("G9").isLegal(Card.of("R9"), "")) passed++; else fail("same number");
+        if (Card.of("B3").isLegal(Card.of("W"), "B")) passed++; else fail("called color");
+        if (!Card.of("B3").isLegal(Card.of("R9"), "")) passed++; else fail("illegal mismatch");
 
-        //chooseBotCard Behavior
-        ArrayList<String> hPrio = new ArrayList<>();
-        hPrio.add("G+2");
-        hPrio.add("GS");
-        hPrio.add("G1");
-        if (GameController.chooseBotCard(hPrio, "G9", "") == 0) passed++; else fail("bot +2 before skip");
+        // chooseBotCard Behavior
+        ArrayList<Card> hPrio = new ArrayList<Card>();
+        hPrio.add(Card.of("G+2"));
+        hPrio.add(Card.of("GS"));
+        hPrio.add(Card.of("G1"));
+        if (GameController.chooseBotCard(hPrio, Card.of("G9"), "") == 0) passed++; else fail("bot +2 before skip");
 
-        ArrayList<String> hSkip = new ArrayList<>();
-        hSkip.add("GS");
-        hSkip.add("G1");
-        hSkip.add("W");
-        if (GameController.chooseBotCard(hSkip, "G9", "") == 0) passed++; else fail("bot skip before number");
+        ArrayList<Card> hSkip = new ArrayList<Card>();
+        hSkip.add(Card.of("GS"));
+        hSkip.add(Card.of("G1"));
+        hSkip.add(Card.of("W"));
+        if (GameController.chooseBotCard(hSkip, Card.of("G9"), "") == 0) passed++; else fail("bot skip before number");
 
-        ArrayList<String> hNone = new ArrayList<>();
-        hNone.add("B1");
-        if (GameController.chooseBotCard(hNone, "R9", "") == -1) passed++; else fail("bot draws when no legal card");
+        ArrayList<Card> hNone = new ArrayList<Card>();
+        hNone.add(Card.of("B1"));
+        if (GameController.chooseBotCard(hNone, Card.of("R9"), "") == -1) passed++; else fail("bot draws when no legal card");
 
-        ArrayList<String> hRev = new ArrayList<>();
-        hRev.add("GR");
-        hRev.add("W");
-        if (GameController.chooseBotCard(hRev, "RR", "") == 1) passed++; else fail("bot reverse bug");
+        ArrayList<Card> hRev = new ArrayList<Card>();
+        hRev.add(Card.of("GR"));
+        hRev.add(Card.of("W"));
+        if (GameController.chooseBotCard(hRev, Card.of("RR"), "") == 1) passed++; else fail("bot reverse bug");
 
-        ArrayList<String> hTie = new ArrayList<>();
-        hTie.add("R1");
-        hTie.add("B1");
+        ArrayList<Card> hTie = new ArrayList<Card>();
+        hTie.add(Card.of("R1"));
+        hTie.add(Card.of("B1"));
         if (GameController.chooseBotColor(hTie).equals("R")) passed++; else fail("bot color tie R wins");
 
-        ArrayList<String> h = new ArrayList<String>();
-        h.add("B3");
-        h.add("R4");
-        h.add("W");
-        if (GameController.chooseBotCard(h, "R9", "") == 1) passed++; else fail("bot normal before wild");
+        ArrayList<Card> h = new ArrayList<Card>();
+        h.add(Card.of("B3"));
+        h.add(Card.of("R4"));
+        h.add(Card.of("W"));
+        if (GameController.chooseBotCard(h, Card.of("R9"), "") == 1) passed++; else fail("bot normal before wild");
 
-        ArrayList<String> h2 = new ArrayList<String>();
-        h2.add("B1");
-        h2.add("B2");
-        h2.add("R3");
+        ArrayList<Card> h2 = new ArrayList<Card>();
+        h2.add(Card.of("B1"));
+        h2.add(Card.of("B2"));
+        h2.add(Card.of("R3"));
         if (GameController.chooseBotColor(h2).equals("B")) passed++; else fail("bot color");
 
         // next behavior
-        ArrayList<Player> testPlayers = new ArrayList<>();
+        ArrayList<Player> testPlayers = new ArrayList<Player>();
         testPlayers.add(new Player("The Deep", false));
         testPlayers.add(new Player("A-Train", false));
         testPlayers.add(new Player("Black Noir", false));
-        GameState testState = new GameState("", "", 1, 2,
-                new ArrayList<>(), new ArrayList<>(), testPlayers, true, random, scanner);
+        GameState testState = new GameState(Card.of("R0"), "", 1, 2,
+                new ArrayList<Card>(), new ArrayList<Card>(), testPlayers, true, random, scanner);
         testState.next();
         if (testState.currentPlayer == 0) passed++; else fail("next wraps around in clockwise");
 
@@ -119,17 +119,17 @@ public class Main {
         if (testState.currentPlayer == 2) passed++; else fail("next wraps arount in counterclockwise");
 
         // points behavior
-        if (CardUtils.points("R0")  == 0)  passed++; else fail("points R0 is 0");
-        if (CardUtils.points("B7")  == 7)  passed++; else fail("points B7 is 7");
-        if (CardUtils.points("GS")  == 20) passed++; else fail("points GS skip is 20");
-        if (CardUtils.points("YR")  == 20) passed++; else fail("points YR reverse is 20");
-        if (CardUtils.points("B+2") == 20) passed++; else fail("points B+2 is 20");
-        if (CardUtils.points("W")   == 50) passed++; else fail("points W wild is 50");
-        if (CardUtils.points("W4")  == 50) passed++; else fail("points W4 is 50");
+        if (Card.of("R0").points()  == 0)  passed++; else fail("points R0 is 0");
+        if (Card.of("B7").points()  == 7)  passed++; else fail("points B7 is 7");
+        if (Card.of("GS").points()  == 20) passed++; else fail("points GS skip is 20");
+        if (Card.of("YR").points()  == 20) passed++; else fail("points YR reverse is 20");
+        if (Card.of("B+2").points() == 20) passed++; else fail("points B+2 is 20");
+        if (Card.of("W").points()   == 50) passed++; else fail("points W wild is 50");
+        if (Card.of("W4").points()  == 50) passed++; else fail("points W4 is 50");
 
         // numbers check
-        if (CardUtils.number("R0") == 0)  passed++; else fail("number R0 is zero");
-        if (CardUtils.number("GS") == -1) passed++; else fail("number non-card returns -1");
+        if (Card.of("R0").number == 0)  passed++; else fail("number R0 is zero");
+        if (Card.of("GS").number == -1) passed++; else fail("number non-number card returns -1");
 
         System.out.println("Passed " + passed + " characterization checks.");
     }

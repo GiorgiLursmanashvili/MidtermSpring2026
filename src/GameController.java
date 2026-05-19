@@ -4,8 +4,8 @@ import java.util.Random;
 
 public class GameController {
     ArrayList<Player> players = new ArrayList<Player>();
-    ArrayList<String> deck = new ArrayList<String>();
-    ArrayList<String> discard = new ArrayList<String>();
+    ArrayList<Card> deck = new ArrayList<Card>();
+    ArrayList<Card> discard = new ArrayList<Card>();
     int[] scores = new int[10];
 
     private final GameView view;
@@ -32,7 +32,7 @@ public class GameController {
         constructDeck();
         Collections.shuffle(deck, random);
         dealCards();
-        String startUpCard = flipFirstCard();
+        Card startUpCard = flipFirstCard();
         int currentPlayer = random.nextInt(players.size());
 
         GameState state = new GameState(startUpCard, "", 1, currentPlayer,
@@ -43,7 +43,7 @@ public class GameController {
             guard++;
             Player player = state.players.get(state.currentPlayer);
 
-            view.displayUpCard(state.upCard, state.calledColor);
+            view.displayUpCard(state.upCard.toString(), state.calledColor);
             view.displayHand(player.name, player.hand);
 
             int chosen = -1;
@@ -54,14 +54,14 @@ public class GameController {
             }
 
             if (chosen == -1) {
-                String drawn = state.draw();
+                Card drawn = state.draw();
                 player.hand.add(drawn);
-                view.displayDraw(player.name, drawn);
-                if (CardUtils.isLegal(drawn, state.upCard, state.calledColor)) {
+                view.displayDraw(player.name, drawn.toString());
+                if (drawn.isLegal(state.upCard, state.calledColor)) {
                     if (!player.isHuman) {
                         chosen = player.hand.size() - 1;
                     } else {
-                        if (view.askPlayDrawn(drawn)) {
+                        if (view.askPlayDrawn(drawn.toString())) {
                             chosen = player.hand.size() - 1;
                         }
                     }
@@ -76,10 +76,10 @@ public class GameController {
                     continue;
                 }
 
-                String card = player.hand.get(chosen);
+                Card card = player.hand.get(chosen);
 
-                if (!CardUtils.isLegal(card, state.upCard, state.calledColor)) {
-                    view.displayIllegalCard(player.name, card);
+                if (!card.isLegal(state.upCard, state.calledColor)) {
+                    view.displayIllegalCard(player.name, card.toString());
                     player.hand.add(state.draw());
                     state.next();
                     continue;
@@ -89,9 +89,9 @@ public class GameController {
                 state.discard.add(state.upCard);
                 state.upCard = card;
                 state.calledColor = "";
-                view.displayPlay(player.name, card);
+                view.displayPlay(player.name, card.toString());
 
-                if (card.equals("W") || card.equals("W4")) {
+                if (card.isWild()) {
                     if (player.isHuman) {
                         state.calledColor = view.askColor();
                     } else {
@@ -111,7 +111,7 @@ public class GameController {
                     return;
                 }
 
-                effectFor(CardUtils.rank(card), state).apply();
+                card.createEffect(state).apply();
             } else {
                 state.next();
             }
@@ -123,17 +123,17 @@ public class GameController {
         int points = 0;
         for (int playerIndex = 0; playerIndex < state.players.size(); playerIndex++) {
             if (playerIndex != state.currentPlayer) {
-                for (String card : state.players.get(playerIndex).hand) {
-                    points += CardUtils.points(card);
+                for (Card card : state.players.get(playerIndex).hand) {
+                    points += card.points();
                 }
             }
         }
         return points;
     }
 
-    private String flipFirstCard() {
-        String upCard = draw();
-        while (upCard.startsWith("W")) {
+    private Card flipFirstCard() {
+        Card upCard = draw();
+        while (upCard.isWild()) {
             discard.add(upCard);
             upCard = draw();
         }
@@ -154,89 +154,73 @@ public class GameController {
 
     private void constructDeck() {
         deck.clear();
-        String[] colors = {"R", "Y", "G", "B"};
-        for (int colorIndex = 0; colorIndex < colors.length; colorIndex++) {
-            deck.add(colors[colorIndex] + "0");
+        Card.Color[] colors = {Card.Color.R, Card.Color.Y, Card.Color.G, Card.Color.B};
+        for (Card.Color color : colors) {
+            deck.add(new Card(color, Card.Rank.NUMBER, 0));
             for (int cardNumber = 1; cardNumber <= 9; cardNumber++) {
-                deck.add(colors[colorIndex] + cardNumber);
-                deck.add(colors[colorIndex] + cardNumber);
+                deck.add(new Card(color, Card.Rank.NUMBER, cardNumber));
+                deck.add(new Card(color, Card.Rank.NUMBER, cardNumber));
             }
-            deck.add(colors[colorIndex] + "S");
-            deck.add(colors[colorIndex] + "S");
-            deck.add(colors[colorIndex] + "R");
-            deck.add(colors[colorIndex] + "R");
-            deck.add(colors[colorIndex] + "+2");
-            deck.add(colors[colorIndex] + "+2");
+            deck.add(new Card(color, Card.Rank.SKIP, -1));
+            deck.add(new Card(color, Card.Rank.SKIP, -1));
+            deck.add(new Card(color, Card.Rank.REVERSE, -1));
+            deck.add(new Card(color, Card.Rank.REVERSE, -1));
+            deck.add(new Card(color, Card.Rank.DRAW_TWO, -1));
+            deck.add(new Card(color, Card.Rank.DRAW_TWO, -1));
         }
         for (int wildIndex = 0; wildIndex < 4; wildIndex++) {
-            deck.add("W");
-            deck.add("W4");
+            deck.add(new Card(Card.Color.NONE, Card.Rank.WILD, -1));
+            deck.add(new Card(Card.Color.NONE, Card.Rank.WILD_DRAW_FOUR, -1));
         }
     }
 
-    private String draw() {
+    private Card draw() {
         if (deck.size() == 0) {
             deck.addAll(discard);
             discard.clear();
             Collections.shuffle(deck, random);
         }
-        if (deck.size() == 0) return "W";
+        if (deck.size() == 0) return Card.of("W");
         return deck.remove(0);
     }
 
-    private CardEffect effectFor(String rank, GameState state) {
-        switch (rank) {
-            case "SKIP":           return new SkipEffect(state);
-            case "REVERSE":        return new ReverseEffect(state);
-            case "DRAW_TWO":       return new DrawTwoEffect(state);
-            case "WILD_DRAW_FOUR": return new DrawFourEffect(state);
-            default:               return new NumberEffect(state);
-        }
-    }
-
-    static int chooseBotCard(ArrayList<String> hand, String upCard, String calledColor) {
+    static int chooseBotCard(ArrayList<Card> hand, Card upCard, String calledColor) {
         for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
-            String card = hand.get(cardIndex);
-            if (CardUtils.rank(card).equals("DRAW_TWO") && CardUtils.isLegal(card, upCard, calledColor)) {
+            Card card = hand.get(cardIndex);
+            if (card.rank == Card.Rank.DRAW_TWO && card.isLegal(upCard, calledColor)) {
                 return cardIndex;
             }
         }
         for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
-            String card = hand.get(cardIndex);
-            if (CardUtils.rank(card).equals("SKIP") && CardUtils.isLegal(card, upCard, calledColor)) {
+            Card card = hand.get(cardIndex);
+            if (card.rank == Card.Rank.SKIP && card.isLegal(upCard, calledColor)) {
                 return cardIndex;
             }
         }
         for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
-            String card = hand.get(cardIndex);
-            if (CardUtils.rank(card).equals("NUMBER") && CardUtils.isLegal(card, upCard, calledColor)) {
+            Card card = hand.get(cardIndex);
+            if (card.rank == Card.Rank.NUMBER && card.isLegal(upCard, calledColor)) {
                 return cardIndex;
             }
         }
         for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
-            if (hand.get(cardIndex).startsWith("W")) {
+            if (hand.get(cardIndex).isWild()) {
                 return cardIndex;
             }
         }
         return -1;
     }
 
-    static String chooseBotColor(ArrayList<String> hand) {
+    static String chooseBotColor(ArrayList<Card> hand) {
         int redCount = 0;
         int yellowCount = 0;
         int greenCount = 0;
         int blueCount = 0;
-        for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
-            String cardColor = CardUtils.color(hand.get(cardIndex));
-            if (cardColor.equals("R")) {
-                redCount++;
-            } else if (cardColor.equals("Y")) {
-                yellowCount++;
-            } else if (cardColor.equals("G")) {
-                greenCount++;
-            } else if (cardColor.equals("B")) {
-                blueCount++;
-            }
+        for (Card card : hand) {
+            if (card.color == Card.Color.R)      redCount++;
+            else if (card.color == Card.Color.Y) yellowCount++;
+            else if (card.color == Card.Color.G) greenCount++;
+            else if (card.color == Card.Color.B) blueCount++;
         }
         if (redCount >= yellowCount && redCount >= greenCount && redCount >= blueCount) return "R";
         else if (yellowCount >= redCount && yellowCount >= greenCount && yellowCount >= blueCount) return "Y";
@@ -244,3 +228,4 @@ public class GameController {
         else return "B";
     }
 }
+

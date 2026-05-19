@@ -20,7 +20,7 @@ public class GameView {
         }
     }
 
-    void displayHand(String name, ArrayList<String> hand) {
+    void displayHand(String name, ArrayList<Card> hand) {
         if (!quiet) System.out.println(name + " hand: " + join(hand));
     }
 
@@ -63,7 +63,7 @@ public class GameView {
         }
     }
 
-    int askHuman(ArrayList<String> hand, String upCard, String calledColor) {
+    int askHuman(ArrayList<Card> hand, Card upCard, String calledColor) {
         while (true) {
             System.out.print("Choose card index/code or draw: ");
             String input = scanner.nextLine().trim().toUpperCase();
@@ -74,8 +74,8 @@ public class GameView {
             } catch (Exception ignored) {
             }
             for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
-                if (hand.get(cardIndex).equals(input)) {
-                    if (CardUtils.isLegal(hand.get(cardIndex), upCard, calledColor)) {
+                if (hand.get(cardIndex).toString().equals(input)) {
+                    if (hand.get(cardIndex).isLegal(upCard, calledColor)) {
                         return cardIndex;
                     }
                     System.out.println("That card is not legal.");
@@ -103,7 +103,7 @@ public class GameView {
         }
     }
 
-    private String join(ArrayList<String> cards) {
+    private String join(ArrayList<Card> cards) {
         String out = "";
         for (int cardIndex = 0; cardIndex < cards.size(); cardIndex++) {
             out += cardIndex + ":" + cards.get(cardIndex);
