@@ -63,7 +63,7 @@ public class GameView {
         }
     }
 
-    int askHuman(ArrayList<String> hand) {
+    int askHuman(ArrayList<String> hand, String upCard, String calledColor) {
         while (true) {
             System.out.print("Choose card index/code or draw: ");
             String input = scanner.nextLine().trim().toUpperCase();
@@ -74,7 +74,12 @@ public class GameView {
             } catch (Exception ignored) {
             }
             for (int cardIndex = 0; cardIndex < hand.size(); cardIndex++) {
-                if (hand.get(cardIndex).equals(input)) return cardIndex;
+                if (hand.get(cardIndex).equals(input)) {
+                    if (CardUtils.isLegal(hand.get(cardIndex), upCard, calledColor)) {
+                        return cardIndex;
+                    }
+                    System.out.println("That card is not legal.");
+                }
             }
             System.out.println("Card not found.");
         }

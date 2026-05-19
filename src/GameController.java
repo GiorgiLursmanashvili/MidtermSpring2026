@@ -48,7 +48,7 @@ public class GameController {
 
             int chosen = -1;
             if (player.isHuman) {
-                chosen = view.askHuman(player.hand);
+                chosen = view.askHuman(player.hand, state.upCard, state.calledColor);
             } else {
                 chosen = chooseBotCard(player.hand, state.upCard, state.calledColor);
             }
