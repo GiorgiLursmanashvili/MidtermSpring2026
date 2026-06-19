@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
 set -eu
 
-scripts/compile.sh
-java -cp out Main --self-test
+# Run the test suite through the build tool (no manual classpath).
+exec ./mvnw -q test

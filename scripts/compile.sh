@@ -1,6 +1,5 @@
 #!/usr/bin/env sh
 set -eu
 
-rm -rf out
-mkdir -p out
-javac -d out src/*.java
+# Thin wrapper over the Maven build. Use ./mvnw directly if you prefer.
+exec ./mvnw -q -DskipTests compile
