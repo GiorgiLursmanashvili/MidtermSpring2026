@@ -1,25 +1,71 @@
-# Midterm UNO CLI
+# UNO CLI
 
-This is a standalone CLI UNO-like game.
+A standalone command-line UNO-like game in Java.
 
-The code is written as plausible feature-grown Java: almost everything lives in one procedural `Main` class. It works, but it has mixed responsibilities, duplicated rule logic, primitive-heavy card handling, global state, and condition-heavy gameplay code. The goal is to refactor it safely, not rewrite it.
+The project is built with **Maven** (via the bundled Maven Wrapper, so no
+local Maven install is required), runs its tests through the build tool, logs
+key game events with `java.util.logging`, and ships with a `Dockerfile`.
 
-## Compile
+Requirements: a JDK (17 or newer) for local builds, or just Docker for the
+containerized build/run. The Maven Wrapper downloads the correct Maven version
+automatically on first use.
+
+## Quick command reference
+
+| Task            | Command                                                              |
+| --------------- | ------------------------------------------------------------------- |
+| Build / compile | `./mvnw -q -DskipTests compile`                                     |
+| Test            | `./mvnw test`                                                       |
+| Run             | `java -jar target/uno-1.0.0.jar --bots 3 --games 1 --quiet`         |
+| Package         | `./mvnw -DskipTests package`                                        |
+| Docker build    | `docker build -t uno:1.0 .`                                         |
+| Docker run      | `docker run --rm uno:1.0`                                           |
+
+On Windows use `mvnw.cmd` instead of `./mvnw`.
+
+## Local build
 
 ```bash
-scripts/compile.sh
+./mvnw -q -DskipTests compile
 ```
 
-## Run Bot Games
+## Local test
+
+Runs the JUnit characterization suite (`src/test/java/SelfTestTest.java`)
+through Maven — no manual classpath needed:
 
 ```bash
-scripts/run.sh --bots 3 --games 5 --quiet
+./mvnw test
 ```
 
-## Run Interactive Game
+## Package creation
+
+Produces the runnable jar at `target/uno-1.0.0.jar`:
 
 ```bash
-scripts/run.sh --human --bots 2 --games 1
+./mvnw -DskipTests package
+```
+
+Drop `-DskipTests` to run the tests as part of packaging.
+
+## Local run
+
+After packaging, run the jar directly:
+
+```bash
+java -jar target/uno-1.0.0.jar --bots 3 --games 1 --quiet
+```
+
+Or run through Maven without packaging:
+
+```bash
+./mvnw exec:java -Dexec.args="--bots 3 --games 1 --quiet"
+```
+
+Interactive game against bots:
+
+```bash
+java -jar target/uno-1.0.0.jar --human --bots 2 --games 1
 ```
 
 Card input examples:
@@ -34,37 +80,48 @@ W4   wild draw four
 draw draw a card
 ```
 
-## Characterization Checks
+The convenience scripts `scripts/compile.sh`, `scripts/test.sh`, and
+`scripts/run.sh` are thin wrappers over these Maven commands.
+
+## Docker build
+
+The multi-stage `Dockerfile` compiles, tests, and packages the application
+from the repository contents, then runs it on a JRE-only image:
 
 ```bash
-scripts/test.sh
+docker build -t uno:1.0 .
 ```
 
-## Submission
+## Docker run
 
-Submit your work through GitHub:
+```bash
+docker run --rm uno:1.0
+```
 
-1. Fork this repository to your GitHub account.
-2. Clone your fork locally.
-3. Complete the midterm work in your fork.
-4. Commit your changes with clear commit messages.
-5. Push your branch to GitHub.
-6. Open a pull request from your fork back to the original repository.
+The default command plays a short bot game. Override the arguments to change
+the game, and add `-it` for an interactive human game:
 
-Your pull request must include:
+```bash
+docker run --rm uno:1.0 --bots 4 --games 2
+docker run --rm -it uno:1.0 --human --bots 2
+```
 
-* refactored source code
-* characterization tests
-* `docs/refactoring-report.md`
-* `docs/extension-readiness.md`
+## Logging
 
-Do not submit a zip file instead of a pull request unless the instructor explicitly asks for it.
+Game events (game start, player turn, card played, card drawn, invalid input,
+game end) are logged with `java.util.logging` to **stderr**, configured by
+`src/main/resources/logging.properties`. Player-facing game text stays on
+**stdout**, so logs never replace the CLI output. To see only the game:
+
+```bash
+java -jar target/uno-1.0.0.jar --bots 3 --games 1 2>/dev/null
+```
 
 ## Rules
 
 See `docs/rules.html` for the implemented game rules.
 
-## Midterm Materials
+## Midterm materials
 
 * `docs/midterm-exam.md`: midterm brief
 * `docs/rubric.md`: grading rubric
