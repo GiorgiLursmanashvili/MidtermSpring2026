@@ -1,12 +1,19 @@
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Random;
 import java.util.Scanner;
+import java.util.logging.Level;
+import java.util.logging.LogManager;
+import java.util.logging.Logger;
 
 public class Main {
+    private static final Logger logger = Logger.getLogger(Main.class.getName());
     static Random random = new Random();
     static Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
+        configureLogging();
         int bots = 3;
         int games = 1;
         boolean human = false;
@@ -40,8 +47,12 @@ public class Main {
 
         if (controller.players.size() < 2 || controller.players.size() > 4) {
             System.out.println("UNO needs 2 to 4 players.");
+            logger.warning("Invalid input: player count must be 2 to 4");
             return;
         }
+
+        logger.log(Level.INFO, "Session start: games={0}, players={1}, human={2}, seed={3}",
+                new Object[]{games, controller.players.size(), human, seed});
 
         for (int gameNum = 1; gameNum <= games; gameNum++) {
             view.displayGameHeader(gameNum);
@@ -49,6 +60,17 @@ public class Main {
         }
 
         view.displayFinalScores(controller.players, controller.scores);
+        logger.info("Session end: all games complete");
+    }
+
+    private static void configureLogging() {
+        try (InputStream cfg = Main.class.getResourceAsStream("/logging.properties")) {
+            if (cfg != null) {
+                LogManager.getLogManager().readConfiguration(cfg);
+            }
+        } catch (IOException e) {
+            // Fall back to the default java.util.logging configuration.
+        }
     }
 
     static void selfTest() {

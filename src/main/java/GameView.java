@@ -1,7 +1,11 @@
 import java.util.ArrayList;
 import java.util.Scanner;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 public class GameView {
+    private static final Logger logger = Logger.getLogger(GameView.class.getName());
+
     private final boolean quiet;
     final Scanner scanner;
 
@@ -79,9 +83,11 @@ public class GameView {
                         return cardIndex;
                     }
                     System.out.println("That card is not legal.");
+                    logger.log(Level.WARNING, "Invalid input: illegal card {0}", input);
                 }
             }
             System.out.println("Card not found.");
+            logger.log(Level.WARNING, "Invalid input: unrecognized entry {0}", input);
         }
     }
 
@@ -100,6 +106,7 @@ public class GameView {
             if (input.equals("G")) return "G";
             if (input.equals("B")) return "B";
             System.out.println("Bad color.");
+            logger.log(Level.WARNING, "Invalid input: bad color {0}", input);
         }
     }
 
