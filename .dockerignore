@@ -1,0 +1,24 @@
+# Version control and IDE metadata
+.git
+.gitignore
+.idea
+.vscode
+*.iml
+.classpath
+.project
+
+# Generated build output
+target/
+out/
+bin/
+*.class
+*.log
+
+# Local secrets / environment / OS cruft
+.env
+.DS_Store
+
+# Course materials not needed to build the application
+Theory/
+docs/
+*.pptx
