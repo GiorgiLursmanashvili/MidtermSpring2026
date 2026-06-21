@@ -1,11 +1,20 @@
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.Scanner;
 import java.util.logging.Level;
 import java.util.logging.LogManager;
 import java.util.logging.Logger;
+
+import persistence.GameResult;
+import persistence.GameResultRepository;
+import persistence.JpaGameResultRepository;
 
 public class Main {
     private static final Logger logger = Logger.getLogger(Main.class.getName());
@@ -13,11 +22,14 @@ public class Main {
     static Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
+        // Let Byte Buddy (used by Hibernate) run on JDKs newer than it knows.
+        System.setProperty("net.bytebuddy.experimental", "true");
         configureLogging();
         int bots = 3;
         int games = 1;
         boolean human = false;
         boolean quiet = false;
+        boolean report = false;
         long seed = System.currentTimeMillis();
 
         for (int argIndex = 0; argIndex < args.length; argIndex++) {
@@ -31,13 +43,20 @@ public class Main {
                 quiet = true;
             } else if (args[argIndex].equals("--seed") && argIndex + 1 < args.length) {
                 seed = Long.parseLong(args[++argIndex]);
+            } else if (args[argIndex].equals("--report")) {
+                report = true;
             } else if (args[argIndex].equals("--self-test")) {
                 selfTest();
                 return;
             } else if (args[argIndex].equals("--help")) {
-                System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--human] [--quiet] [--seed N]");
+                System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--human] [--quiet] [--seed N] [--report]");
                 return;
             }
+        }
+
+        if (report) {
+            printReport();
+            return;
         }
 
         random = new Random(seed);
@@ -60,7 +79,87 @@ public class Main {
         }
 
         view.displayFinalScores(controller.players, controller.scores);
+        persistSession(controller, games);
         logger.info("Session end: all games complete");
+    }
+
+    /** Saves the finished session (players, scores, rounds, winner, timestamp).
+     *  Persistence failures are logged but never crash the game. */
+    private static void persistSession(GameController controller, int rounds) {
+        List<GameResult.PlayerScore> scores = new ArrayList<>();
+        String winnerName = null;
+        int bestScore = Integer.MIN_VALUE;
+        for (int i = 0; i < controller.players.size(); i++) {
+            String name = controller.players.get(i).name;
+            int score = controller.scores[i];
+            scores.add(new GameResult.PlayerScore(name, score));
+            if (score > bestScore) {
+                bestScore = score;
+                winnerName = name;
+            }
+        }
+        // A real winner always scores points; an all-zero session had no winner.
+        if (bestScore <= 0) {
+            winnerName = null;
+        }
+
+        GameResult result = new GameResult(Instant.now(), rounds, scores, winnerName);
+        ensureDataDir();
+        try (JpaGameResultRepository repository = new JpaGameResultRepository()) {
+            repository.save(result);
+            logger.log(Level.INFO, "Saved game result: winner={0}, rounds={1}",
+                    new Object[]{winnerName, rounds});
+        } catch (RuntimeException e) {
+            logger.log(Level.WARNING, "Could not save game result", e);
+        }
+    }
+
+    private static void ensureDataDir() {
+        new File("target/uno-db").mkdirs();
+    }
+
+    /** Prints the three game-history reports: recent games, win counts, and
+     *  highest scores. Player-facing output stays on stdout. */
+    private static void printReport() {
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+                .withZone(ZoneId.systemDefault());
+        ensureDataDir();
+        try (JpaGameResultRepository repository = new JpaGameResultRepository()) {
+            System.out.println("=== Recent games ===");
+            List<GameResultRepository.GameSummary> recent = repository.recentGames(10);
+            if (recent.isEmpty()) {
+                System.out.println("(no games recorded yet)");
+            } else {
+                for (GameResultRepository.GameSummary g : recent) {
+                    System.out.println(fmt.format(g.playedAt()) + "  rounds=" + g.rounds()
+                            + "  winner=" + g.winner() + "  players=" + g.playerCount());
+                }
+            }
+
+            System.out.println("\n=== Player win counts ===");
+            List<GameResultRepository.PlayerWins> wins = repository.winCounts();
+            if (wins.isEmpty()) {
+                System.out.println("(none yet)");
+            } else {
+                for (GameResultRepository.PlayerWins w : wins) {
+                    System.out.println(w.name() + ": " + w.wins());
+                }
+            }
+
+            System.out.println("\n=== Highest scores ===");
+            List<GameResultRepository.HighScore> high = repository.highestScores(10);
+            if (high.isEmpty()) {
+                System.out.println("(none yet)");
+            } else {
+                for (GameResultRepository.HighScore h : high) {
+                    System.out.println(h.name() + ": " + h.score()
+                            + "  (" + fmt.format(h.playedAt()) + ")");
+                }
+            }
+        } catch (RuntimeException e) {
+            logger.log(Level.WARNING, "Could not read game history", e);
+            System.out.println("No game history available.");
+        }
     }
 
     private static void configureLogging() {
