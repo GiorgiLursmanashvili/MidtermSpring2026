@@ -117,6 +117,28 @@ game end) are logged with `java.util.logging` to **stderr**, configured by
 java -jar target/uno-1.0.0.jar --bots 3 --games 1 2>/dev/null
 ```
 
+## Game history (persistence)
+
+Finished sessions are saved to an embedded **H2** database via **JPA/Hibernate**
+(players, scores, rounds, winner, timestamp). Results are written automatically
+at the end of a run; no setup is needed.
+
+View the history and statistics reports:
+
+```bash
+java -jar target/uno-1.0.0.jar --report
+```
+
+This prints recent games, player win counts, and highest scores. Run the
+persistence tests (isolated in-memory H2) with:
+
+```bash
+./mvnw test -Dtest=JpaGameResultRepositoryTest
+```
+
+See [docs/database.md](docs/database.md) for the database, ORM, schema, tests,
+and usage details.
+
 ## Rules
 
 See `docs/rules.html` for the implemented game rules.
