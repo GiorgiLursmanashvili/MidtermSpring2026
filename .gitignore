@@ -2,3 +2,6 @@ out/
 /bin/
 target/
 .DS_Store
+
+# Local-only instructor materials for the final project
+Final Instructions/
