@@ -22,6 +22,39 @@ public class GameController {
         this.view = view;
     }
 
+    /** Plays full rounds until a player reaches {@code target} points, then
+     *  returns the number of rounds played. Scores accumulate across rounds in
+     *  {@link #scores}; the match winner is the highest score (see
+     *  {@link #winnerIndex(int[], int)}). */
+    int playToTarget(int target) {
+        int rounds = 0;
+        int guard = 0;
+        while (!targetReached(scores, players.size(), target) && guard < 1000) {
+            guard++;
+            rounds++;
+            view.displayGameHeader(rounds);
+            playGame();
+        }
+        return rounds;
+    }
+
+    /** True once any of the first {@code count} scores reaches {@code target}. */
+    static boolean targetReached(int[] scores, int count, int target) {
+        for (int i = 0; i < count; i++) {
+            if (scores[i] >= target) return true;
+        }
+        return false;
+    }
+
+    /** Index of the highest of the first {@code count} scores (ties: lowest index). */
+    static int winnerIndex(int[] scores, int count) {
+        int best = 0;
+        for (int i = 1; i < count; i++) {
+            if (scores[i] > scores[best]) best = i;
+        }
+        return best;
+    }
+
     void setupPlayers(int bots, boolean human) {
         players.clear();
         if (human) {
@@ -117,7 +150,17 @@ public class GameController {
         }
 
         if (player.hand.size() == 1) {
-            view.displayUno(player.name);
+            // The player is down to one card and must call UNO. Bots always
+            // call; a human is prompted. Missing the call costs two cards,
+            // checked immediately while the one-card state still holds.
+            boolean calledUno = player.isHuman ? view.askUno() : true;
+            if (missedUnoCall(player, calledUno)) {
+                view.displayMissedUno(player.name);
+                applyUnoPenalty(player, state);
+                logger.log(Level.FINE, "Missed UNO: {0} drew two penalty cards", player.name);
+            } else {
+                view.displayUno(player.name);
+            }
         }
 
         if (player.hand.size() == 0) {
@@ -137,12 +180,30 @@ public class GameController {
         int points = 0;
         for (int playerIndex = 0; playerIndex < state.players.size(); playerIndex++) {
             if (playerIndex != state.currentPlayer) {
-                for (Card card : state.players.get(playerIndex).hand) {
-                    points += card.points();
-                }
+                points += handPoints(state.players.get(playerIndex).hand);
             }
         }
         return points;
+    }
+
+    /** Sum of the UNO point values of every card in a hand. */
+    static int handPoints(ArrayList<Card> hand) {
+        int points = 0;
+        for (Card card : hand) {
+            points += card.points();
+        }
+        return points;
+    }
+
+    /** True when a player just reached one card without calling UNO. */
+    static boolean missedUnoCall(Player player, boolean calledUno) {
+        return player.hand.size() == 1 && !calledUno;
+    }
+
+    /** Missed-UNO penalty: the player draws two cards. */
+    static void applyUnoPenalty(Player player, GameState state) {
+        player.hand.add(state.draw());
+        player.hand.add(state.draw());
     }
 
     private Card flipFirstCard() {
@@ -168,6 +229,14 @@ public class GameController {
 
     private void constructDeck() {
         deck.clear();
+        deck.addAll(buildDeck());
+    }
+
+    /** Builds a fresh, unshuffled 108-card UNO deck: four colors with one 0 and
+     *  two each of 1-9, Skip, Reverse and Draw Two per color, plus four Wild and
+     *  four Wild Draw Four cards. */
+    static ArrayList<Card> buildDeck() {
+        ArrayList<Card> deck = new ArrayList<Card>();
         Card.Color[] colors = {Card.Color.R, Card.Color.Y, Card.Color.G, Card.Color.B};
         for (Card.Color color : colors) {
             deck.add(new Card(color, Card.Rank.NUMBER, 0));
@@ -186,6 +255,7 @@ public class GameController {
             deck.add(new Card(Card.Color.NONE, Card.Rank.WILD, -1));
             deck.add(new Card(Card.Color.NONE, Card.Rank.WILD_DRAW_FOUR, -1));
         }
+        return deck;
     }
 
     private Card draw() {

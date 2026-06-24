@@ -44,6 +44,15 @@ public class GameView {
         if (!quiet) System.out.println(name + " says UNO!");
     }
 
+    void displayMissedUno(String name) {
+        if (!quiet) System.out.println(name + " forgot to call UNO and draws two penalty cards.");
+    }
+
+    void displayMatchWinner(String name, int score, int target) {
+        System.out.println("\n" + name + " reaches " + score + " points and wins the match (target "
+                + target + ").");
+    }
+
     void displayWinner(String name, int points) {
         if (!quiet) System.out.println(name + " wins and scores " + points);
     }
@@ -89,6 +98,12 @@ public class GameView {
             System.out.println("Card not found.");
             logger.log(Level.WARNING, "Invalid input: unrecognized entry {0}", input);
         }
+    }
+
+    boolean askUno() {
+        System.out.print("You have one card left. Call UNO? y/n: ");
+        String answer = scanner.nextLine();
+        return answer.equalsIgnoreCase("y") || answer.equalsIgnoreCase("yes");
     }
 
     boolean askPlayDrawn(String drawn) {
