@@ -27,6 +27,7 @@ public class Main {
         configureLogging();
         int bots = 3;
         int games = 1;
+        int target = 0;
         boolean human = false;
         boolean quiet = false;
         boolean report = false;
@@ -37,6 +38,8 @@ public class Main {
                 bots = Integer.parseInt(args[++argIndex]);
             } else if (args[argIndex].equals("--games") && argIndex + 1 < args.length) {
                 games = Integer.parseInt(args[++argIndex]);
+            } else if (args[argIndex].equals("--target") && argIndex + 1 < args.length) {
+                target = Integer.parseInt(args[++argIndex]);
             } else if (args[argIndex].equals("--human")) {
                 human = true;
             } else if (args[argIndex].equals("--quiet")) {
@@ -49,7 +52,10 @@ public class Main {
                 selfTest();
                 return;
             } else if (args[argIndex].equals("--help")) {
-                System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--human] [--quiet] [--seed N] [--report]");
+                System.out.println("Usage: scripts/run.sh [--bots N] [--games N] [--target N] "
+                        + "[--human] [--quiet] [--seed N] [--report]");
+                System.out.println("  --target N  play rounds until a player reaches N points "
+                        + "(overrides --games)");
                 return;
             }
         }
@@ -70,16 +76,25 @@ public class Main {
             return;
         }
 
-        logger.log(Level.INFO, "Session start: games={0}, players={1}, human={2}, seed={3}",
-                new Object[]{games, controller.players.size(), human, seed});
+        logger.log(Level.INFO, "Session start: games={0}, target={1}, players={2}, human={3}, seed={4}",
+                new Object[]{games, target, controller.players.size(), human, seed});
 
-        for (int gameNum = 1; gameNum <= games; gameNum++) {
-            view.displayGameHeader(gameNum);
-            controller.playGame();
+        int rounds;
+        if (target > 0) {
+            rounds = controller.playToTarget(target);
+            int winner = GameController.winnerIndex(controller.scores, controller.players.size());
+            view.displayMatchWinner(controller.players.get(winner).name,
+                    controller.scores[winner], target);
+        } else {
+            for (int gameNum = 1; gameNum <= games; gameNum++) {
+                view.displayGameHeader(gameNum);
+                controller.playGame();
+            }
+            rounds = games;
         }
 
         view.displayFinalScores(controller.players, controller.scores);
-        persistSession(controller, games);
+        persistSession(controller, rounds);
         logger.info("Session end: all games complete");
     }
 
