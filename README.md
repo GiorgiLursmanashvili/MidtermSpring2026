@@ -17,6 +17,7 @@ automatically on first use.
 | Build / compile | `./mvnw -q -DskipTests compile`                                     |
 | Test            | `./mvnw test`                                                       |
 | Run             | `java -jar target/uno-1.0.0.jar --bots 3 --games 1 --quiet`         |
+| Play to target  | `java -jar target/uno-1.0.0.jar --human --bots 2 --target 500`      |
 | Package         | `./mvnw -DskipTests package`                                        |
 | Docker build    | `docker build -t uno:1.0 .`                                         |
 | Docker run      | `docker run --rm uno:1.0`                                           |
@@ -32,7 +33,7 @@ On Windows use `mvnw.cmd` instead of `./mvnw`.
 ## Local test
 
 Runs the JUnit characterization suite (`src/test/java/SelfTestTest.java`)
-through Maven — no manual classpath needed:
+through Maven, with no manual classpath setup:
 
 ```bash
 ./mvnw test
@@ -67,6 +68,16 @@ Interactive game against bots:
 ```bash
 java -jar target/uno-1.0.0.jar --human --bots 2 --games 1
 ```
+
+Play a multi-round match until a player reaches a target score (a full UNO
+match; `--target` overrides `--games`):
+
+```bash
+java -jar target/uno-1.0.0.jar --human --bots 2 --target 500
+```
+
+When you are down to one card the game asks you to call UNO; declining draws a
+two-card penalty.
 
 Card input examples:
 
@@ -141,7 +152,15 @@ and usage details.
 
 ## Rules
 
-See `docs/rules.html` for the implemented game rules.
+See [docs/rules-supported.md](docs/rules-supported.md) for the UNO rules this
+project implements and the variants or simplifications used. `docs/rules.html`
+holds the original midterm rule notes.
+
+## Final project materials
+
+* [docs/rules-supported.md](docs/rules-supported.md): supported rules and variants
+* [docs/final-report.md](docs/final-report.md): final report (rules, CLI,
+  architecture, tests, limitations)
 
 ## Midterm materials
 
